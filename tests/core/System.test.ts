@@ -47,6 +47,37 @@ describe('fx (System)', () => {
     it('evaluateExpression should respect operator precedence', () => {
         expect(fx.evaluateExpression('2 + 3 * 4')).toBe(14);
     });
+
+    it.each([
+      ['-(2+3)', -5],
+      ['-(5)', -5],
+      ['2*-(1+1)', -4],
+      ['2 / - (1 + 1)', -1],
+      ['-(-(.5))', 0.5],
+      ['1e3', 1000],
+      ['1.5e-1', 0.15],
+      ['-.5E+2', -50],
+      ['.5+1', 1.5],
+      ['3>2+5', false],
+      ['1+2>2', true],
+      ['3>=3', true],
+      ['3<=2', false],
+      ['3==3', true],
+      ['3!=2', true],
+      ['2^3^2', 512],
+      ['2^-(1+2)', 0.125],
+      ['5 - -2', 7],
+    ] as const)('evaluates %s', (expression, expected) => {
+      expect(fx.evaluateExpression(expression)).toBe(expected);
+    });
+
+    it('does not combine numbers separated by whitespace', () => {
+      expect(() => fx.toRPN('2 3')).toThrow(SyntaxError);
+    });
+
+    it('keeps complete numbers and comparisons in postfix notation', () => {
+      expect(fx.toRPN('1.5e-1 + .5 >= -2')).toEqual(['1.5e-1', '.5', '+', '-2', '>=']);
+    });
   });
 
   describe('Logger System', () => {

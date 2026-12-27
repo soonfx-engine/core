@@ -1286,9 +1286,10 @@ export class fx {
 
   // 将自然表达式转换为逆波兰表达式
   static toRPN = function (expression: string): string[] {
-    // 去掉空格expression，制表符，换行符
-    expression = expression + "";
-    expression = expression.replace(/\s+/g, "");
+    // 按完整数字和运算符分词，避免删除空白后合并相邻的数字。
+    const tokens = String(expression).match(
+      /(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?|>=|<=|==|!=|\S/g
+    ) ?? [];
     const operators: OperatorPrecedence = {
       "+": 1,
       "-": 1,
@@ -1296,12 +1297,12 @@ export class fx {
       "/": 2,
       "%": 2,
       "^": 3,
-      ">": 4,
-      "<": 4,
-      ">=": 4,
-      "<=": 4,
-      "==": 4,
-      "!=": 4,
+      ">": 0,
+      "<": 0,
+      ">=": 0,
+      "<=": 0,
+      "==": 0,
+      "!=": 0,
     };
 
     const output: any[] = [];
@@ -1326,42 +1327,23 @@ export class fx {
       return operators.hasOwnProperty(token);
     }
 
-    // 判断是否为负数
-    function isNegativeNumber(token: string, index: number) {
-      if (token === "-" && index === 0) {
-        return true;
-      }
+    for (let i = 0; i < tokens.length; i++) {
+      const token = tokens[i];
+      const previous = tokens[i - 1];
+      const unary = token === "-" && (i === 0 || previous === "(" || isOperator(previous));
 
-      if (
-        token === "-" &&
-        !fx.isNumber(expression[index - 1]) &&
-        expression[index - 1] !== ")"
-      ) {
-        return true;
-      }
-
-      return false;
-    }
-
-    // 遍历表达式
-    for (let i = 0; i < expression.length; i++) {
-      const token = expression[i];
-
-      if (fx.isNumber(token) || isNegativeNumber(token, i)) {
-        // 如果是数字或者负数，则添加到输出队列
-        let num = token;
-        let j = i + 1;
-
-        while (
-          j < expression.length &&
-          (fx.isNumber(expression[j]) || expression[j] === ".")
-        ) {
-          num += expression[j];
-          j++;
+      if (unary && tokens[i + 1] === "(") {
+        // 将 -(...) 转为 0 (...) -，在右括号处完成取反。
+        addToOutput("0");
+        stack.push("-(");
+        i++;
+      } else if (unary && fx.isNumber(tokens[i + 1])) {
+        addToOutput("-" + tokens[++i]);
+      } else if (fx.isNumber(token)) {
+        if (fx.isNumber(previous)) {
+          throw new SyntaxError("Missing operator between numbers");
         }
-
-        addToOutput(num);
-        i = j - 1;
+        addToOutput(token);
       } else if (isOperator(token)) {
         // 如果是运算符
         var topOfStack = stack[stack.length - 1];
@@ -1380,15 +1362,12 @@ export class fx {
         // 如果是左括号，则直接入栈
         stack.push(token);
       } else if (token === ")") {
-        // 如果是右括号，则弹出栈顶符号到输出队列，直到遇到左括号
-        var topOfStack = stack[stack.length - 1];
-
-        while (topOfStack !== "(" && topOfStack !== undefined) {
+        while (isOperator(stack[stack.length - 1])) {
           popFromStack();
-          topOfStack = stack[stack.length - 1];
         }
-
-        stack.pop(); // 弹出左括号
+        if (stack.pop() === "-(") {
+          addToOutput("-");
+        }
       }
     }
 

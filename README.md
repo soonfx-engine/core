@@ -130,6 +130,7 @@ console.log('Distance between points:', distance); // 14.142135623730951
 // 2. Expression evaluation
 const result = fx.evaluateExpression('(2 + 3) * 4');
 console.log('Expression result:', result); // 20
+console.log(fx.evaluateExpression('-(1 + .5) >= -2e0')); // true
 
 // 3. Numeric processing
 const fixed = fx.fixedDecimal(3.14159, 2);
