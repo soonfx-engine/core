@@ -127,6 +127,7 @@ console.log('两点之间的距离:', distance); // 14.142135623730951
 // 2. 表达式计算
 const result = fx.evaluateExpression('(2 + 3) * 4');
 console.log('表达式结果:', result); // 20
+console.log(fx.evaluateExpression('-(1 + .5) >= -2e0')); // true
 
 // 3. 数值处理
 const fixed = fx.fixedDecimal(3.14159, 2);
